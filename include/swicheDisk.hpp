@@ -25,15 +25,19 @@ private:
 
 #pragma pack(push, 1)	
 
-	enum class fileType {
-
-		file = 0,
-		folder = 1,
-		program = 2
-
-	};
 
 	struct directoryEntry {
+
+		directoryEntry();
+		directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t type);
+
+		enum fileType {
+
+			FILE = 0,
+			FOLDER = 1,
+			PROGRAM = 2
+
+		};
 
 		char fileName[8];
 		uint32_t diskSector;
@@ -44,6 +48,15 @@ private:
 	struct fileTag {
 
 		uint32_t sizeAndFlags;
+
+		void setSizeAndFlags(size_t size, uint32_t tag);
+
+		enum fileFlag : uint32_t {
+
+			TAKEN = 0,
+			FREE =	1
+
+		};
 
 	};
 
@@ -73,13 +86,16 @@ private:
 
 		char directoryName[8];
 		uint16_t fileCount;
-		uint32_t currentDir;
+		uint32_t currentDirLBA;
 		uint32_t parentDir;
 		uint32_t nextDir;
 	
 	};
 
 	struct directory {
+
+		directory();
+		directory(uint32_t parentLBA, uint32_t newDirLBA, char* name);
 
 		fileTag header;
 		directoryMetadata metadata;
@@ -96,5 +112,6 @@ private:
 	directory currentDir;
 
 	bool fileExists(char* fileName);
+	uint32_t findFreeSector();
 
 };

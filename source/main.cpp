@@ -28,6 +28,9 @@ int main(int argc, char** argv) {
 
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
+	disk.mkdir((char*)"test");
+	disk.ls();
+
 	return 0;
 
 }
