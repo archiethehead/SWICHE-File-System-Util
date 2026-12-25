@@ -21,9 +21,12 @@
     <ClCompile Include="source\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\swicheDisk.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\swicheDisk.h">
+    <ClInclude Include="include\swicheDisk.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

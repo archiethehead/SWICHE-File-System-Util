@@ -1,12 +1,22 @@
 #pragma once
-#include <cstdint>
 
-struct FILE;
+#include <cstdint>
+#include <cstdio>
+#include <string>
 
 class swicheDisk {
 
 public:
 
+	swicheDisk(char* diskImageName);
+	~swicheDisk();
+
+	void ls();
+	bool cd(char* directoryName);
+	bool mkfile(char* fileName);
+	bool mkdir(char* directoryName);
+	bool addFile(char* fileName);
+	bool addMBR(char* MBRPath);
 
 private:
 
@@ -78,8 +88,10 @@ private:
 
 #pragma pack(pop)
 
-	char* directoryPath =	nullptr;
-	FILE* fileHandles =		nullptr;
+	std::string directoryPath = "$";
+	FILE* fileHandle = nullptr;
 	directory* currentDir = nullptr;
+
+	bool fileExists(char* fileName);
 
 };
