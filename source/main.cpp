@@ -21,6 +21,7 @@ int main(int argc, char** argv) {
 	catch (const std::exception& err) {
 
 		std::cerr << err.what() << std::endl;
+		std::cerr << err.what() << std::endl;
 		std::cerr << program;
 		std::exit(1);
 
@@ -28,8 +29,8 @@ int main(int argc, char** argv) {
 
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
-	disk.mkdir((char*)"test");
-	disk.ls();
+	//disk.mkdir((char*)"test");
+	//disk.ls();
 
 	return 0;
 

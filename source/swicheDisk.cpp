@@ -21,9 +21,9 @@ swicheDisk::swicheDisk(char* diskImageName) {
 
 		free(mbrTemp);
 
-		directory rootDirectory = directory(0, 1, (char*)"$");
+		directory* rootDirectory = new directory(0, 1, (char*)"$");
 
-		fwrite(&rootDirectory, sizeof(rootDirectory), 1, fileHandle);
+		fwrite(rootDirectory, sizeof(directory), 1, fileHandle);
 
 		fileTag filesystemHeader;
 		filesystemHeader.sizeAndFlags = 1U << 31;
@@ -43,15 +43,19 @@ swicheDisk::swicheDisk(char* diskImageName) {
 		free(freeSpace);
 		fclose(fileHandle);
 
+		delete rootDirectory;
+
 	}
 
 	fopen_s(&fileHandle, diskImageName, "rb+");
+
+	currentDir = new directory(0, 1, (char*)"$");
 
 	if (fileHandle == nullptr)
 		exit(EXIT_FAILURE);
 
 	fseek(fileHandle, mbrSize, SEEK_SET);
-	fread_s(&currentDir, sizeof(currentDir), sizeof(directory), 1, fileHandle);
+	fread_s(currentDir, sizeof(*currentDir), sizeof(directory), 1, fileHandle);
 
 }
 
@@ -59,9 +63,9 @@ swicheDisk::~swicheDisk() {}
 
 void swicheDisk::ls() {
 	
-	for (int i = 0; i < currentDir.metadata.fileCount; i++) {
+	for (int i = 0; i < currentDir->metadata.fileCount; i++) {
 	
-		printf("%s", currentDir.entries[i].fileName);
+		printf("%s", currentDir->entries[i].fileName);
 	
 	}
 
@@ -69,26 +73,28 @@ void swicheDisk::ls() {
 
 bool swicheDisk::mkdir(char* directoryName) {
 
-	for (directoryEntry entry : currentDir.entries) {
+	for (directoryEntry entry : currentDir->entries) {
 
-		if (!strcmp((char*)entry.fileName, directoryName))
+		if (!strncmp((char*)entry.fileName, directoryName, 8))
 			return false;
 
 	}
 
 	uint32_t LBA = findFreeSector();
-	directory newDir = directory(currentDir.metadata.currentDirLBA, LBA, directoryName);
+	directory newDir = directory(currentDir->metadata.currentDirLBA, LBA, directoryName);
 
 	fseek(fileHandle, LBA, SEEK_SET);
 	fwrite(&newDir, sizeof(newDir), 1, fileHandle);
 
+
 	directoryEntry newEntry = directoryEntry(directoryName, LBA, 1, directoryEntry::fileType::FOLDER);
 
-	currentDir.entries[currentDir.metadata.fileCount] = newEntry;
-	currentDir.metadata.fileCount++;
+	currentDir->entries[currentDir->metadata.fileCount] = newEntry;
+	currentDir->metadata.fileCount++;
 
-	fseek(fileHandle, currentDir.metadata.currentDirLBA, SEEK_SET);
-	fwrite(&currentDir, sizeof(currentDir), 1, fileHandle);
+	fseek(fileHandle, currentDir->metadata.currentDirLBA, SEEK_SET);
+	fwrite(currentDir, sizeof(*currentDir), 1, fileHandle);
+	return true;
 
 }
 
@@ -123,40 +129,5 @@ uint32_t swicheDisk::findFreeSector() {
 	}
 
 	return ftell(fileHandle) / 512;
-
-}
-
-void swicheDisk::fileTag::setSizeAndFlags(size_t size, uint32_t tag) {
-
-	sizeAndFlags = 0;
-	sizeAndFlags = tag << 31;
-	sizeAndFlags |= size;
-
-}
-
-swicheDisk::directory::directory() {}
-
-swicheDisk::directory::directory(uint32_t parentLBA, uint32_t newDirLBA, char* name) {
-
-	header.setSizeAndFlags(1, fileTag::fileFlag::TAKEN);
-	metadata.parentDir = parentLBA;
-	metadata.nextDir = 0;
-	metadata.currentDirLBA = newDirLBA;
-	footer = header;
-	strcpy_s(metadata.directoryName, sizeof(metadata.directoryName), name);
-	metadata.fileCount = 0;
-	padding[0] = 'a';
-	padding[1] = 'b';
-
-}
-
-swicheDisk::directoryEntry::directoryEntry() {}
-
-swicheDisk::directoryEntry::directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t type) {
-
-	strcpy_s(fileName, sizeof(fileName), name);
-	diskSector = LBA;
-	fileSizeAndFlags = type << 30;
-	fileSizeAndFlags |= size;
 
 }

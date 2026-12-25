@@ -1,0 +1,40 @@
+#include <string>
+#include "sysStructure.hpp"
+
+directoryEntry::directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t type) {
+
+	strcpy_s(fileName, sizeof(fileName), name);
+	diskSector = LBA;
+	fileSizeAndFlags = type << 30;
+	fileSizeAndFlags |= size;
+
+}
+
+void fileTag::setSizeAndFlags(size_t size, uint32_t tag) {
+
+
+	sizeAndFlags = 0;
+	sizeAndFlags = tag << 31;
+	sizeAndFlags |= size;
+
+}
+
+uint32_t fileTag::getSize() {
+
+	return 0;
+
+}
+
+directory::directory(uint32_t parentLBA, uint32_t newDirLBA, char* name) {
+
+	header.setSizeAndFlags(1, fileTag::fileFlag::TAKEN);
+	metadata.parentDirLBA = parentLBA;
+	metadata.nextDirLBA = 0;
+	metadata.currentDirLBA = newDirLBA;
+	footer = header;
+	strcpy_s(metadata.directoryName, sizeof(metadata.directoryName), name);
+	metadata.fileCount = 0;
+	padding[0] = 'a';
+	padding[1] = 'b';
+
+}
