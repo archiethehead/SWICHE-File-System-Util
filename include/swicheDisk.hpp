@@ -20,6 +20,9 @@ public:
 
 private:
 
+	static constexpr size_t defaultFreeSpace = 2<<19;
+	static constexpr size_t mbrSize = 512;
+
 #pragma pack(push, 1)	
 
 	enum class fileType {
@@ -90,7 +93,7 @@ private:
 
 	std::string directoryPath = "$";
 	FILE* fileHandle = nullptr;
-	directory* currentDir = nullptr;
+	directory currentDir;
 
 	bool fileExists(char* fileName);
 
