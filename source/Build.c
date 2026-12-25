@@ -66,12 +66,12 @@ typedef struct {
 	uint32_t parentDir;
 	uint32_t nextDir;
 
-} DirectoryMetada;
+} directoryMetada;
 
 typedef struct {
 
 	fileTag header;
-	DirectoryMetada metadata;
+	directoryMetada metadata;
 	DirectoryEntry entries[30];
 	char padding[2];
 	fileTag footer;
