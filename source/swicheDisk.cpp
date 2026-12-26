@@ -62,6 +62,12 @@ swicheDisk::swicheDisk(char* diskImageName) {
 
 }
 
+swicheDisk::~swicheDisk() {
+
+	fclose(fileHandle);
+
+}
+
 void swicheDisk::outputDirectoryPath() {
 
 	printf("%s", directoryPath.c_str());
@@ -250,10 +256,13 @@ bool swicheDisk::addFile(char* fileName) {
 
 	}
 
-	directoryEntry newFile(fileName, fileLBAs[0], fileSize, directoryEntry::fileType::FILE);
+	directoryEntry newFile(fileName, fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
 	currentDir->entries[currentDir->metadata.fileCount] = newFile;
 	fseek(fileHandle, currentDir->metadata.currentDirLBA, SEEK_SET);
 	fwrite(currentDir, sizeof(directory), 1, fileHandle);
+
+	free(fileLBAs);
+	free(fileChunks);
 
 	return true;
 }

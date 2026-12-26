@@ -10,7 +10,7 @@ class swicheDisk {
 public:
 
 	swicheDisk(char* diskImageName);
-	~swicheDisk() = default;
+	~swicheDisk();
 
 	void outputDirectoryPath();
 
