@@ -26,18 +26,17 @@ swicheDisk::swicheDisk(char* diskImageName) {
 		fwrite(rootDirectory, sizeof(directory), 1, fileHandle);
 
 		fileTag filesystemHeader;
-		filesystemHeader.sizeAndFlags = 1U << 31;
-		filesystemHeader.sizeAndFlags |= (defaultFreeSpace / 512U);
+		filesystemHeader.setSizeAndFlags(defaultFreeSpace / 512, fileTag::fileFlag::FREE);
 
-		uint8_t* freeSpace = (uint8_t*)malloc(defaultFreeSpace);
+		uint8_t* freeSpace = (uint8_t*)malloc(defaultFreeSpace - sizeof(filesystemHeader));
 
 		if (freeSpace == nullptr)
 			exit(EXIT_FAILURE);
 
-		memset(freeSpace, 0xcc, defaultFreeSpace);
+		memset(freeSpace, 0xcc, defaultFreeSpace - sizeof(filesystemHeader));
 	
 		fwrite(&filesystemHeader, sizeof(filesystemHeader), 1, fileHandle);
-		fwrite(freeSpace, defaultFreeSpace, 1, fileHandle);
+		fwrite(freeSpace, defaultFreeSpace - sizeof(filesystemHeader), 1, fileHandle);
 		fwrite(&filesystemHeader, sizeof(filesystemHeader), 1, fileHandle);
 
 		free(freeSpace);
@@ -82,18 +81,30 @@ bool swicheDisk::mkdir(char* directoryName) {
 
 	uint32_t LBA = findFreeSector();
 	directory newDir = directory(currentDir->metadata.currentDirLBA, LBA, directoryName);
+	fileTag fileSystemHeader;
 
-	fseek(fileHandle, LBA, SEEK_SET);
+	fseek(fileHandle, LBA * 512, SEEK_SET);
+	fread(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
+	fseek(fileHandle, LBA * 512, SEEK_SET);
 	fwrite(&newDir, sizeof(newDir), 1, fileHandle);
 
+	if (fileSystemHeader.getSize() > 1) {
+
+		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
+		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
+	}
 
 	directoryEntry newEntry = directoryEntry(directoryName, LBA, 1, directoryEntry::fileType::FOLDER);
 
 	currentDir->entries[currentDir->metadata.fileCount] = newEntry;
 	currentDir->metadata.fileCount++;
-
-	fseek(fileHandle, currentDir->metadata.currentDirLBA, SEEK_SET);
+		
+	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
 	fwrite(currentDir, sizeof(*currentDir), 1, fileHandle);
+
+
 	return true;
 
 }
@@ -119,7 +130,7 @@ uint32_t swicheDisk::findFreeSector() {
 	fread_s(&fileSystemSpace, sizeof(fileSystemSpace), sizeof(fileSystemSpace), 1, fileHandle);
 	uint32_t size;
 
-	while (fileSystemSpace.sizeAndFlags >> 31 != 1) {
+	while (fileSystemSpace.getFlag() == fileTag::fileFlag::TAKEN) {
 
 		size = fileSystemSpace.sizeAndFlags & ~(1 << 31);
 		currentPos += (size * 512);

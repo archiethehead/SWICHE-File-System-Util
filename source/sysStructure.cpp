@@ -10,7 +10,7 @@ directoryEntry::directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t
 
 }
 
-void fileTag::setSizeAndFlags(size_t size, uint32_t tag) {
+void fileTag::setSizeAndFlags(size_t size, fileFlag tag) {
 
 
 	sizeAndFlags = 0;
@@ -21,7 +21,13 @@ void fileTag::setSizeAndFlags(size_t size, uint32_t tag) {
 
 uint32_t fileTag::getSize() {
 
-	return 0;
+	return sizeAndFlags & ~(1 << 31);
+
+}
+
+fileTag::fileFlag fileTag::getFlag() {
+	
+	return (fileFlag)(sizeAndFlags >> 31);
 
 }
 

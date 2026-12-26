@@ -28,16 +28,16 @@ struct fileTag {
 
 	uint32_t sizeAndFlags;
 
-	void setSizeAndFlags(size_t size, uint32_t tag);
-	uint32_t getSize();
-	fileTag getFlag();
-
 	enum fileFlag : uint32_t {
 
-		TAKEN = 0,
-		FREE = 1
+		FREE = 0,
+		TAKEN = 1
 
 	};
+
+	void setSizeAndFlags(size_t size, fileFlag tag);
+	uint32_t getSize();
+	fileFlag getFlag();
 
 };
 
