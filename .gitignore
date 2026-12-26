@@ -74,3 +74,5 @@ Testing/
 
 # Test files
 *.txt
+*.bin
+*.img

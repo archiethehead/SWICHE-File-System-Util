@@ -13,12 +13,13 @@ swicheDisk::swicheDisk(char* diskImageName) {
 		if (fileHandle == nullptr)
 			exit(EXIT_FAILURE);
 
-		uint8_t* mbrTemp = (uint8_t*)malloc(mbrSize);
+		uint8_t* mbrTemp = (uint8_t*)malloc(MBRSize);
 
 		if (mbrTemp == nullptr)
 			exit(EXIT_FAILURE);
 
-		memset(mbrTemp, 0xff, mbrSize);
+		memset(mbrTemp, 0xff, MBRSize);
+		fseek(fileHandle, 0, SEEK_SET);
 		fwrite(mbrTemp, 1, 512, fileHandle);
 
 		free(mbrTemp);
@@ -55,7 +56,7 @@ swicheDisk::swicheDisk(char* diskImageName) {
 	if (fileHandle == nullptr)
 		exit(EXIT_FAILURE);
 
-	fseek(fileHandle, mbrSize, SEEK_SET);
+	fseek(fileHandle, MBRSize, SEEK_SET);
 	fread_s(currentDir, sizeof(*currentDir), sizeof(directory), 1, fileHandle);
 
 	updateDirectoryPath();
@@ -214,6 +215,8 @@ bool swicheDisk::addFile(char* fileName) {
 
 	}
 
+	// Write SWICHE file sectors to the disk
+
 	free(fileBuffer);
 	uint32_t LBA = findFreeSector();
 	uint32_t* fileLBAs = (uint32_t*)malloc(chunksRequired * sizeof(uint32_t));
@@ -248,6 +251,8 @@ bool swicheDisk::addFile(char* fileName) {
 	
 	}
 
+	// Update next sector LBA's for each chunk on the disk
+
 	for (int i = 0; i < chunksRequired - 1; i++) {
 
 		fileChunks[i].footer.nextSectorLBA = fileLBAs[i + 1];
@@ -256,15 +261,40 @@ bool swicheDisk::addFile(char* fileName) {
 
 	}
 
+	// Add the new file to the current directory metadata
+
 	directoryEntry newFile(fileName, fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
 	currentDir->entries[currentDir->metadata.fileCount] = newFile;
-	fseek(fileHandle, currentDir->metadata.currentDirLBA, SEEK_SET);
+	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
 	fwrite(currentDir, sizeof(directory), 1, fileHandle);
 
 	free(fileLBAs);
 	free(fileChunks);
 
 	return true;
+}
+
+bool swicheDisk::addMBR(char* MBRPath) {
+	
+	if (fileExists(MBRPath))
+		if (getFileSize(MBRPath) != MBRSize)
+			return false;
+
+	FILE* temp;
+	fopen_s(&temp, MBRPath, "rb");
+
+	if (temp == nullptr)
+		return false;
+
+	uint8_t MBRBuffer[MBRSize];
+	fread_s(MBRBuffer, MBRSize, MBRSize, 1, temp);
+	fclose(temp);
+
+	fseek(fileHandle, 0, SEEK_SET);
+	fwrite(MBRBuffer, MBRSize, 1, fileHandle);
+
+	return true;
+
 }
 
 void swicheDisk::updateDirectoryPath() {
@@ -320,7 +350,7 @@ size_t swicheDisk::getFileSize(char* fileName) {
 
 uint32_t swicheDisk::findFreeSector() {
 
-	long currentPos = mbrSize;
+	long currentPos = MBRSize;
 	fseek(fileHandle, currentPos, SEEK_SET);
 	fileTag fileSystemSpace;
 	fread_s(&fileSystemSpace, sizeof(fileSystemSpace), sizeof(fileSystemSpace), 1, fileHandle);

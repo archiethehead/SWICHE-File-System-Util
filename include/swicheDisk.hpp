@@ -16,7 +16,6 @@ public:
 
 	void ls();
 	bool cd(char* directoryName);
-	bool mkfile(char* fileName);
 	bool mkdir(char* directoryName);
 	bool addFile(char* fileName);
 	bool addMBR(char* MBRPath);
@@ -24,7 +23,7 @@ public:
 private:
 
 	static constexpr size_t defaultFreeSpace = 2<<19;
-	static constexpr size_t mbrSize = 512;
+	static constexpr size_t MBRSize = 512;
 
 	std::string directoryPath = "$";
 	FILE* fileHandle = nullptr;
