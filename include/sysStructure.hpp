@@ -77,6 +77,7 @@ struct directory {
 
 	directory() = default;
 	directory(uint32_t parentLBA, uint32_t newDirLBA, char* name);
+	bool isRoot();
 
 	fileTag header;
 	directoryMetadata metadata;

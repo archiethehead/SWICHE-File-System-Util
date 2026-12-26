@@ -10,7 +10,9 @@ class swicheDisk {
 public:
 
 	swicheDisk(char* diskImageName);
-	~swicheDisk();
+	~swicheDisk() = default;
+
+	void outputDirectoryPath();
 
 	void ls();
 	bool cd(char* directoryName);
@@ -28,6 +30,7 @@ private:
 	FILE* fileHandle = nullptr;
 	directory* currentDir = nullptr;
 
+	void updateDirectoryPath();
 	bool fileExists(char* fileName);
 	uint32_t findFreeSector();
 

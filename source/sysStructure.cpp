@@ -12,7 +12,6 @@ directoryEntry::directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t
 
 void fileTag::setSizeAndFlags(size_t size, fileFlag tag) {
 
-
 	sizeAndFlags = 0;
 	sizeAndFlags = tag << 31;
 	sizeAndFlags |= size;
@@ -42,5 +41,11 @@ directory::directory(uint32_t parentLBA, uint32_t newDirLBA, char* name) {
 	metadata.fileCount = 0;
 	padding[0] = 'a';
 	padding[1] = 'b';
+
+}
+
+bool directory::isRoot() {
+	
+	return metadata.parentDirLBA == 0;
 
 }

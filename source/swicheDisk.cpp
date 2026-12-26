@@ -1,3 +1,4 @@
+#include <vector>
 #include "swicheDisk.hpp"
 
 swicheDisk::swicheDisk(char* diskImageName) {
@@ -56,9 +57,15 @@ swicheDisk::swicheDisk(char* diskImageName) {
 	fseek(fileHandle, mbrSize, SEEK_SET);
 	fread_s(currentDir, sizeof(*currentDir), sizeof(directory), 1, fileHandle);
 
+	updateDirectoryPath();
+
 }
 
-swicheDisk::~swicheDisk() {}
+void swicheDisk::outputDirectoryPath() {
+
+	printf("%s", directoryPath.c_str());
+
+}
 
 void swicheDisk::ls() {
 	
@@ -67,6 +74,26 @@ void swicheDisk::ls() {
 		printf("%s", currentDir->entries[i].fileName);
 	
 	}
+
+}
+
+bool swicheDisk::cd(char* directoryName) {
+	
+	for (directoryEntry entry : currentDir->entries) {
+
+		if (!strncmp((char*)entry.fileName, directoryName, 8)) {
+		
+			fseek(fileHandle, entry.diskSector * 512, SEEK_SET);
+			fread(currentDir, sizeof(*currentDir), 1, fileHandle);
+			updateDirectoryPath();
+			return true;
+
+		}
+			
+
+	}
+
+	return false;
 
 }
 
@@ -106,6 +133,29 @@ bool swicheDisk::mkdir(char* directoryName) {
 
 
 	return true;
+
+}
+
+void swicheDisk::updateDirectoryPath() {
+
+	std::vector<std::string> directories;
+	directory tempDir = *currentDir;
+	directoryPath.clear();
+	directories.push_back(tempDir.metadata.directoryName);
+
+	while (!tempDir.isRoot()) {
+
+		fseek(fileHandle, tempDir.metadata.parentDirLBA * 512, SEEK_SET);
+		fread(&tempDir, sizeof(tempDir), 1, fileHandle);
+		directories.push_back(tempDir.metadata.directoryName);
+
+	}
+
+	for (int i = directories.size() - 1; i > -1; i--) {
+	
+		directoryPath.append(directories[i] + "/");
+	
+	}
 
 }
 
