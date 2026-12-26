@@ -29,8 +29,9 @@ int main(int argc, char** argv) {
 
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
-	disk.addFile((char*)"hl2.txt");
-	disk.addMBR((char*)"MBR.bin");
+	disk.mkdir((char*)"test");
+	//disk.addFile((char*)"hl2.txt");
+	//disk.addMBR((char*)"MBR.bin");
 
 	return 0;
 

@@ -129,6 +129,11 @@ bool swicheDisk::mkdir(char* directoryName) {
 		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
 		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
 
+		long offsetToFooter = (long)(fileSystemHeader.getSize() * 512) - sizeof(fileTag);
+
+		fseek(fileHandle, offsetToFooter, SEEK_CUR);
+		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
 	}
 
 	directoryEntry newEntry = directoryEntry(directoryName, LBA, 1, directoryEntry::fileType::FOLDER);
@@ -241,10 +246,14 @@ bool swicheDisk::addFile(char* fileName) {
 		fwrite(&fileChunks[i], sizeof(fileChunks[i]), 1, fileHandle);
 
 		if (sectorSize > 1) {
-		
-			sectorData.setSizeAndFlags(sectorData.getSize() - 1, sectorData.getFlag());
-			fwrite(&sectorSize, sizeof(sectorSize), 1, fileHandle);
-		
+
+			sectorData.setSizeAndFlags(sectorSize - 1, sectorData.getFlag());
+			fwrite(&sectorData, sizeof(sectorData), 1, fileHandle);
+
+			long offsetToFooter = (long)(sectorData.getSize() * 512) - sizeof(fileTag);
+
+			fseek(fileHandle, offsetToFooter, SEEK_CUR);
+			fwrite(&sectorData, sizeof(sectorData), 1, fileHandle);
 		}
 
 		LBA = findFreeSector();
