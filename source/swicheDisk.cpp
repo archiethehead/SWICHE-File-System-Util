@@ -1,5 +1,6 @@
-#include <vector>
 #include "swicheDisk.hpp"
+#include <memory>
+#include <vector>
 
 swicheDisk::swicheDisk(char* diskImageName) {
 
@@ -136,6 +137,127 @@ bool swicheDisk::mkdir(char* directoryName) {
 
 }
 
+bool swicheDisk::addFile(char* fileName) {
+
+	// Read file into memory.
+
+	for (directoryEntry entry : currentDir->entries) {
+
+		if (!strncmp((char*)entry.fileName, fileName, 8))
+			return false;
+
+	}
+
+	FILE* temp;
+	fopen_s(&temp, fileName, "rb");
+
+	if (temp == nullptr)
+		return false;
+
+	size_t fileSize = getFileSize(fileName);
+	uint8_t* fileBuffer = (uint8_t*)malloc(fileSize);
+
+	if (fileBuffer == nullptr) {
+	
+		fclose(temp);
+		return false;
+	
+	}
+	
+	fread_s(fileBuffer, fileSize, fileSize, 1, temp);
+	fclose(temp);
+
+	// Determine SWICHE dimensions
+
+	size_t chunksRequired = (fileSize + fileChunk::dataSize - 1) / fileChunk::dataSize;
+	size_t leftoverSpace = fileSize % 512;
+
+	if (chunksRequired == 0)
+		chunksRequired++;
+
+	fileChunk* fileChunks = (fileChunk*)malloc(chunksRequired * sizeof(fileChunk));
+	
+	if (fileChunks == nullptr) {
+	
+		free(fileBuffer);
+		return false;
+	
+	}
+
+	fileChunks[0].header.tag.setSizeAndFlags(1, fileTag::fileFlag::TAKEN);
+	fileChunks[0].footer.tag = fileChunks[0].header.tag;
+	fileChunks[0].header.fileSize = (uint32_t)fileSize;
+	fileChunks[0].footer.nextSectorLBA = 0;
+
+	if (chunksRequired > 1)
+		std::fill(fileChunks + 1, fileChunks + chunksRequired, fileChunks[0]);
+
+	// Copy file into SWICHE file sectors
+
+	size_t offset = 0;
+	size_t sourceSize = 0;
+
+	for (int i = 0; i < chunksRequired; i++) {
+
+		size_t remainder = fileSize - offset;
+		sourceSize = std::min(fileChunk::dataSize, remainder);
+
+		memcpy_s(fileChunks[i].data, fileChunk::dataSize, fileBuffer + offset, sourceSize);
+
+		offset += sourceSize;
+
+	}
+
+	free(fileBuffer);
+	uint32_t LBA = findFreeSector();
+	uint32_t* fileLBAs = (uint32_t*)malloc(chunksRequired * sizeof(uint32_t));
+
+	if (fileLBAs == nullptr) {
+	
+		free(fileChunks);
+		return false;
+	
+	}
+
+	for (int i = 0; i < chunksRequired; i++) {
+	
+		fileLBAs[i] = LBA;
+		fileTag sectorData;
+
+		fseek(fileHandle, LBA * 512, SEEK_SET);
+		fread(&sectorData, sizeof(fileTag), 1, fileHandle);
+		uint32_t sectorSize = sectorData.getSize();
+
+		fseek(fileHandle, LBA * 512, SEEK_SET);
+		fwrite(&fileChunks[i], sizeof(fileChunks[i]), 1, fileHandle);
+
+		if (sectorSize > 1) {
+		
+			sectorData.setSizeAndFlags(sectorData.getSize() - 1, sectorData.getFlag());
+			fwrite(&sectorSize, sizeof(sectorSize), 1, fileHandle);
+		
+		}
+
+		LBA = findFreeSector();
+	
+	}
+
+	for (int i = 0; i < chunksRequired - 1; i++) {
+
+		fileChunks[i].footer.nextSectorLBA = fileLBAs[i + 1];
+		fseek(fileHandle, fileLBAs[i] * 512, SEEK_SET);
+		fwrite(&fileChunks[i], sizeof(fileChunks[i]), 1, fileHandle);
+
+	}
+
+	directoryEntry newFile(fileName, fileLBAs[0], fileSize, directoryEntry::fileType::FILE);
+	currentDir->entries[currentDir->metadata.fileCount] = newFile;
+	fseek(fileHandle, currentDir->metadata.currentDirLBA, SEEK_SET);
+	fwrite(currentDir, sizeof(directory), 1, fileHandle);
+
+	return true;
+}
+
 void swicheDisk::updateDirectoryPath() {
 
 	std::vector<std::string> directories;
@@ -151,7 +273,7 @@ void swicheDisk::updateDirectoryPath() {
 
 	}
 
-	for (int i = directories.size() - 1; i > -1; i--) {
+	for (int i = (int)directories.size() - 1; i > -1; i--) {
 	
 		directoryPath.append(directories[i] + "/");
 	
@@ -164,11 +286,26 @@ bool swicheDisk::fileExists(char* fileName) {
 	FILE* temp;
 	fopen_s(&temp, fileName, "r");
 
-	if (temp == NULL) 
+	if (temp == nullptr) 
 		return false;
 
 	fclose(temp);
 	return true;
+
+}
+
+size_t swicheDisk::getFileSize(char* fileName) {
+	
+	FILE* temp;
+	fopen_s(&temp, fileName, "rb");
+
+	if (temp == nullptr)
+		return 0;
+
+	fseek(temp, 0, SEEK_END);
+	size_t size = ftell(temp);
+	fclose(temp);
+	return size;
 
 }
 

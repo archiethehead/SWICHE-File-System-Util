@@ -32,6 +32,7 @@ private:
 
 	void updateDirectoryPath();
 	bool fileExists(char* fileName);
+	size_t getFileSize(char* fileName);
 	uint32_t findFreeSector();
 
 };

@@ -71,3 +71,6 @@ Testing/
 *.vs/
 *.user
 *x64/
+
+# Test files
+*.txt

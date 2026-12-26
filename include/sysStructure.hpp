@@ -61,6 +61,8 @@ struct fileChunk {
 	uint8_t data[512 - (sizeof(fileHeader) + sizeof(fileFooter))];
 	fileFooter footer;
 
+	static constexpr size_t dataSize = sizeof(data);
+
 };
 
 struct directoryMetadata {

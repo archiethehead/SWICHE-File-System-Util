@@ -29,11 +29,7 @@ int main(int argc, char** argv) {
 
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
-	disk.outputDirectoryPath();
-	disk.mkdir((char*)"test");
-	disk.cd((char*)"test");
-	puts("\n");
-	disk.outputDirectoryPath();
+	disk.addFile((char*)"hl2.txt");
 
 	return 0;
 

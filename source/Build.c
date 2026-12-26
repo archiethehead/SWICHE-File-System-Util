@@ -1,3 +1,14 @@
+/*	WARNING
+	-------
+
+THIS FILE IS DEPRECIATED, AND SHOULD NOT BE USED
+FOR COMPILING THE PROJECT. ALL CODE HERE IS EITHER
+INCOMPLETE, OR DANGEROUS. SEE 'main.cpp' INSTEAD.
+
+
+*/
+
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
