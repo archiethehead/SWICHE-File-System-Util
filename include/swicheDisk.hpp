@@ -14,15 +14,15 @@ public:
 
 	void outputDirectoryPath();
 
-	void ls();
-	bool cd(char* directoryName);
-	bool mkdir(char* directoryName);
-	bool addFile(char* fileName);
-	bool addMBR(char* MBRPath);
+	bool ls(const char* args);
+	bool cd(const char* directoryName);
+	bool mkdir(const char* directoryName);
+	bool addFile(const char* fileName);
+	bool addMBR(const char* MBRPath);
 
 private:
 
-	static constexpr size_t defaultFreeSpace = 2<<19;
+	static constexpr size_t defaultFreeSpace = 1<<20;
 	static constexpr size_t MBRSize = 512;
 
 	std::string directoryPath = "$";
@@ -30,8 +30,8 @@ private:
 	directory* currentDir = nullptr;
 
 	void updateDirectoryPath();
-	bool fileExists(char* fileName);
-	size_t getFileSize(char* fileName);
+	bool fileExists(const char* fileName);
+	size_t getFileSize(const char* fileName);
 	uint32_t findFreeSector();
 
 };

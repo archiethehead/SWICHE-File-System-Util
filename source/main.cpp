@@ -1,7 +1,25 @@
 #include <cstdlib>
-#include <cstdio>
 #include "argparse.hpp"
 #include "swicheDisk.hpp"
+
+using diskFunc =  bool (swicheDisk::*)(const char*);
+
+struct command {
+
+	const char* command;
+	diskFunc function;
+
+};
+	
+command commands[] = {
+															
+	{"cd", &swicheDisk::cd},
+	{"ls", &swicheDisk::ls},
+	{"mkdir", &swicheDisk::mkdir},
+	{"add", &swicheDisk::addFile},
+	{"mbr", &swicheDisk::addMBR}
+
+};
 
 int main(int argc, char** argv) {
 
@@ -29,9 +47,23 @@ int main(int argc, char** argv) {
 
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
-	disk.mkdir((char*)"test");
-	//disk.addFile((char*)"hl2.txt");
-	//disk.addMBR((char*)"MBR.bin");
+	std::string userin;
+
+	while (true) {
+	
+		std::cin >> userin;
+
+		for (command cmd : commands) {
+		
+			if (!strcmp(cmd.command, userin.c_str())) {
+
+				std::invoke(cmd.function, &disk, (char*)userin.c_str());
+
+			}
+		
+		}
+	
+	}
 
 	return 0;
 

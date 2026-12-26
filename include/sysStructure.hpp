@@ -7,7 +7,7 @@
 struct directoryEntry {
 
 	directoryEntry() = default;
-	directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t type);
+	directoryEntry(const char* name, uint32_t LBA, uint32_t size, uint32_t type);
 	~directoryEntry() = default;
 
 	enum fileType {
@@ -78,7 +78,7 @@ struct directoryMetadata {
 struct directory {
 
 	directory() = default;
-	directory(uint32_t parentLBA, uint32_t newDirLBA, char* name);
+	directory(uint32_t parentLBA, uint32_t newDirLBA, const char* name);
 	bool isRoot();
 
 	fileTag header;

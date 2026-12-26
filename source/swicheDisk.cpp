@@ -75,7 +75,13 @@ void swicheDisk::outputDirectoryPath() {
 
 }
 
-void swicheDisk::ls() {
+// Making this accept arguments is a really poor engineering choice
+// to make it work with the rest of the functions in the map, but
+// sometimes we must do ugly things in order to achieve greatness.
+// 
+// (The same applies to it returning a bool. How can 'ls' fail?)
+
+bool swicheDisk::ls(const char* args) {
 	
 	for (int i = 0; i < currentDir->metadata.fileCount; i++) {
 	
@@ -83,9 +89,11 @@ void swicheDisk::ls() {
 	
 	}
 
+	return true;
+
 }
 
-bool swicheDisk::cd(char* directoryName) {
+bool swicheDisk::cd(const char* directoryName) {
 	
 	for (directoryEntry entry : currentDir->entries) {
 
@@ -105,7 +113,7 @@ bool swicheDisk::cd(char* directoryName) {
 
 }
 
-bool swicheDisk::mkdir(char* directoryName) {
+bool swicheDisk::mkdir(const char* directoryName) {
 
 	for (directoryEntry entry : currentDir->entries) {
 
@@ -149,7 +157,7 @@ bool swicheDisk::mkdir(char* directoryName) {
 
 }
 
-bool swicheDisk::addFile(char* fileName) {
+bool swicheDisk::addFile(const char* fileName) {
 
 	// Read file into memory.
 
@@ -283,7 +291,7 @@ bool swicheDisk::addFile(char* fileName) {
 	return true;
 }
 
-bool swicheDisk::addMBR(char* MBRPath) {
+bool swicheDisk::addMBR(const char* MBRPath) {
 	
 	if (fileExists(MBRPath))
 		if (getFileSize(MBRPath) != MBRSize)
@@ -329,7 +337,7 @@ void swicheDisk::updateDirectoryPath() {
 
 }
 
-bool swicheDisk::fileExists(char* fileName) {
+bool swicheDisk::fileExists(const char* fileName) {
 	
 	FILE* temp;
 	fopen_s(&temp, fileName, "r");
@@ -342,7 +350,7 @@ bool swicheDisk::fileExists(char* fileName) {
 
 }
 
-size_t swicheDisk::getFileSize(char* fileName) {
+size_t swicheDisk::getFileSize(const char* fileName) {
 	
 	FILE* temp;
 	fopen_s(&temp, fileName, "rb");

@@ -1,7 +1,7 @@
 #include <string>
 #include "sysStructure.hpp"
 
-directoryEntry::directoryEntry(char* name, uint32_t LBA, uint32_t size, uint32_t type) {
+directoryEntry::directoryEntry(const char* name, uint32_t LBA, uint32_t size, uint32_t type) {
 
 	strcpy_s(fileName, sizeof(fileName), name);
 	diskSector = LBA;
@@ -30,7 +30,7 @@ fileTag::fileFlag fileTag::getFlag() {
 
 }
 
-directory::directory(uint32_t parentLBA, uint32_t newDirLBA, char* name) {
+directory::directory(uint32_t parentLBA, uint32_t newDirLBA, const char* name) {
 
 	header.setSizeAndFlags(1, fileTag::fileFlag::TAKEN);
 	metadata.parentDirLBA = parentLBA;
