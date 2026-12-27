@@ -114,12 +114,20 @@ int main(int argc, char** argv) {
 			if (strcmp(cmd.command, args[0]) == 0) {
 
 				const char* arg = (args.size() > 1) ? args[1] : nullptr;
-				std::invoke(cmd.function, &disk, arg);
-				break;
+				bool success = std::invoke(cmd.function, &disk, arg);
+
+				if (!success)
+					puts(disk.getError());
+
+				goto commandFound;
 
 			}
 		
 		}
+
+		printf("%s is not a recognised command.\n", args[0]);
+
+	commandFound:
 
 		args.clear();
 		userin.clear();

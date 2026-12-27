@@ -72,7 +72,7 @@ swicheDisk::~swicheDisk() {
 
 void swicheDisk::outputDirectoryPath() {
 
-	printf("%s", directoryPath.c_str());
+	printf("\n%s> ", directoryPath.c_str());
 
 }
 
@@ -89,8 +89,6 @@ bool swicheDisk::ls(const char* args) {
 		printf("%s\n", currentDir->entries[i].fileName);
 	
 	}
-
-	puts("\n");
 
 	return true;
 
@@ -113,6 +111,7 @@ bool swicheDisk::cd(const char* directoryName) {
 
 	}
 
+	setError("No such directory exists.");
 	return false;
 
 }
@@ -123,8 +122,10 @@ bool swicheDisk::mkdir(const char* directoryName) {
 	
 		directoryEntry* entry = &(currentDir->entries[i]);
 
-		if (!strncmp(entry->fileName, directoryName, 8))
+		if (!strncmp(entry->fileName, directoryName, 8)) {
+			setError("A directory of that name already exists.");
 			return false;
+		}
 	
 	}
 
@@ -168,22 +169,26 @@ bool swicheDisk::addFile(const char* fileName) {
 
 	for (directoryEntry entry : currentDir->entries) {
 
-		if (!strncmp((char*)entry.fileName, fileName, 8))
+		if (!strncmp((char*)entry.fileName, fileName, 8)) {
+			setError("A file of that name already exists.");
 			return false;
+		}
 
 	}
 
 	FILE* temp;
 	fopen_s(&temp, fileName, "rb");
 
-	if (temp == nullptr)
+	if (temp == nullptr) {
+		setError(getSysError(errno));
 		return false;
+	}
 
 	size_t fileSize = getFileSize(fileName);
 	uint8_t* fileBuffer = (uint8_t*)malloc(fileSize);
 
 	if (fileBuffer == nullptr) {
-	
+		setError(getSysError(errno));
 		fclose(temp);
 		return false;
 	
@@ -203,7 +208,7 @@ bool swicheDisk::addFile(const char* fileName) {
 	fileChunk* fileChunks = (fileChunk*)malloc(chunksRequired * sizeof(fileChunk));
 	
 	if (fileChunks == nullptr) {
-	
+		setError(getSysError(errno));
 		free(fileBuffer);
 		return false;
 	
@@ -240,7 +245,7 @@ bool swicheDisk::addFile(const char* fileName) {
 	uint32_t* fileLBAs = (uint32_t*)malloc(chunksRequired * sizeof(uint32_t));
 
 	if (fileLBAs == nullptr) {
-	
+		setError(getSysError(errno));
 		free(fileChunks);
 		return false;
 	
@@ -300,14 +305,18 @@ bool swicheDisk::addFile(const char* fileName) {
 bool swicheDisk::addMBR(const char* MBRPath) {
 	
 	if (fileExists(MBRPath))
-		if (getFileSize(MBRPath) != MBRSize)
+		if (getFileSize(MBRPath) > MBRSize) {
+			setError("MBR file specified is larger than 512 bytes");
 			return false;
+		}
 
 	FILE* temp;
 	fopen_s(&temp, MBRPath, "rb");
 
-	if (temp == nullptr)
+	if (temp == nullptr) {
+		setError(getSysError(errno));
 		return false;
+	}
 
 	uint8_t MBRBuffer[MBRSize];
 	fread_s(MBRBuffer, MBRSize, MBRSize, 1, temp);
@@ -317,6 +326,15 @@ bool swicheDisk::addMBR(const char* MBRPath) {
 	fwrite(MBRBuffer, MBRSize, 1, fileHandle);
 
 	return true;
+
+}
+
+const char* swicheDisk::getError() {
+    
+	const char* temp = error;
+	error = blankError;
+
+	return temp;
 
 }
 
@@ -343,13 +361,29 @@ void swicheDisk::updateDirectoryPath() {
 
 }
 
+void swicheDisk::setError(const char* newError) {
+
+	error = newError;
+
+}
+
+const char* swicheDisk::getSysError(int errorNum) {
+	
+	static char errorBuff[30] = {};
+	strerror_s(errorBuff, sizeof(errorBuff), errorNum);
+	return errorBuff;
+
+}
+
 bool swicheDisk::fileExists(const char* fileName) {
 	
 	FILE* temp;
 	fopen_s(&temp, fileName, "r");
 
-	if (temp == nullptr) 
+	if (temp == nullptr) {
+		setError(getSysError(errno));
 		return false;
+	}
 
 	fclose(temp);
 	return true;
