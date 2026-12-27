@@ -5,6 +5,7 @@
 swicheDisk::swicheDisk(char* diskImageName) {
 
 	bool initialised = swicheDisk::fileExists(diskImageName);
+	setvbuf(stdout, NULL, _IONBF, 0);
 
 	if (!initialised) {
 	
@@ -85,27 +86,30 @@ bool swicheDisk::ls(const char* args) {
 	
 	for (int i = 0; i < currentDir->metadata.fileCount; i++) {
 	
-		printf("%s", currentDir->entries[i].fileName);
+		printf("%s\n", currentDir->entries[i].fileName);
 	
 	}
+
+	puts("\n");
 
 	return true;
 
 }
 
 bool swicheDisk::cd(const char* directoryName) {
-	
-	for (directoryEntry entry : currentDir->entries) {
 
-		if (!strncmp((char*)entry.fileName, directoryName, 8)) {
-		
-			fseek(fileHandle, entry.diskSector * 512, SEEK_SET);
+	for (int i = 0; i < currentDir->metadata.fileCount; i++) {
+
+		directoryEntry* entry = &(currentDir->entries[i]);
+
+		if (!strncmp(entry->fileName, directoryName, 8)) {
+
+			fseek(fileHandle, entry->diskSector * 512, SEEK_SET);
 			fread(currentDir, sizeof(*currentDir), 1, fileHandle);
 			updateDirectoryPath();
 			return true;
 
 		}
-			
 
 	}
 
@@ -115,11 +119,13 @@ bool swicheDisk::cd(const char* directoryName) {
 
 bool swicheDisk::mkdir(const char* directoryName) {
 
-	for (directoryEntry entry : currentDir->entries) {
+	for (int i = 0; i < currentDir->metadata.fileCount; i++) {
+	
+		directoryEntry* entry = &(currentDir->entries[i]);
 
-		if (!strncmp((char*)entry.fileName, directoryName, 8))
+		if (!strncmp(entry->fileName, directoryName, 8))
 			return false;
-
+	
 	}
 
 	uint32_t LBA = findFreeSector();
@@ -151,7 +157,6 @@ bool swicheDisk::mkdir(const char* directoryName) {
 		
 	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
 	fwrite(currentDir, sizeof(*currentDir), 1, fileHandle);
-
 
 	return true;
 
@@ -282,6 +287,7 @@ bool swicheDisk::addFile(const char* fileName) {
 
 	directoryEntry newFile(fileName, fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
 	currentDir->entries[currentDir->metadata.fileCount] = newFile;
+	currentDir->metadata.fileCount++;
 	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
 	fwrite(currentDir, sizeof(directory), 1, fileHandle);
 

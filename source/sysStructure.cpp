@@ -42,6 +42,13 @@ directory::directory(uint32_t parentLBA, uint32_t newDirLBA, const char* name) {
 	padding[0] = 'a';
 	padding[1] = 'b';
 
+	if (parentLBA != 0) {
+	
+		directoryEntry parentEntry = directoryEntry("..", parentLBA, 0, directoryEntry::fileType::FOLDER);
+		entries[metadata.fileCount++] = parentEntry;
+
+	}
+
 }
 
 bool directory::isRoot() {

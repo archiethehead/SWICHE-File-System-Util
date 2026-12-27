@@ -48,20 +48,50 @@ int main(int argc, char** argv) {
 	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
 
 	std::string userin;
+	std::vector<const char*> args;
 
 	while (true) {
 	
-		std::cin >> userin;
+		disk.outputDirectoryPath();
 
-		for (command cmd : commands) {
+		if (!std::getline(std::cin, userin) || userin.empty())
+			continue;
+
+		if (userin == "exit")
+			break;
+
+		args.push_back(userin.c_str());
+
+		for (int i = 0; i < userin.length(); i++) {
 		
-			if (!strcmp(cmd.command, userin.c_str())) {
+			if (userin[i] == ' ') {
 
-				std::invoke(cmd.function, &disk, (char*)userin.c_str());
+				userin[i] = '\0';
+
+				if (i + 1 < userin.length() && userin[i + 1] != ' ') {
+
+					args.push_back(userin.c_str() + i + 1);
+
+				}
+
+			}
+
+		}
+
+		for (const command& cmd : commands) {
+		
+			if (strcmp(cmd.command, args[0]) == 0) {
+
+				const char* arg = (args.size() > 1) ? args[1] : nullptr;
+				std::invoke(cmd.function, &disk, arg);
+				break;
 
 			}
 		
 		}
+
+		args.clear();
+		userin.clear();
 	
 	}
 
