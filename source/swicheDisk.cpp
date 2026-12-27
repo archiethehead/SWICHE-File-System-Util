@@ -2,7 +2,7 @@
 #include <memory>
 #include <vector>
 
-swicheDisk::swicheDisk(char* diskImageName) {
+swicheDisk::swicheDisk(const char* diskImageName) {
 
 	bool initialised = swicheDisk::fileExists(diskImageName);
 	setvbuf(stdout, NULL, _IONBF, 0);

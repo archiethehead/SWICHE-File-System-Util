@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include "argparse.hpp"
 #include "swicheDisk.hpp"
+#include <fstream>
 
 using diskFunc =  bool (swicheDisk::*)(const char*);
 
@@ -27,7 +28,11 @@ int main(int argc, char** argv) {
 	program.add_argument("-d", "--disk")
 		.default_value("KDOS.img")
 		.required()
-		.help("Specifies the disk image that ");
+		.help("Specifies the disk image.");
+
+	program.add_argument("-f", "--file")
+		.default_value("NULL")
+		.help("Specifies a file with commands to parse and execute.");
 
 
 	try {
@@ -38,24 +43,50 @@ int main(int argc, char** argv) {
 
 	catch (const std::exception& err) {
 
-		std::cerr << err.what() << std::endl;
-		std::cerr << err.what() << std::endl;
-		std::cerr << program;
-		std::exit(1);
+		std::cerr << err.what();
+		return -1;
 
 	}
 
-	swicheDisk disk((char*)program.get<std::string>("--disk").c_str());
+	bool fileSpecified = false;
+	std::fstream instructionFile;
+
+	if (program.get<std::string>("--file") != "NULL") {
+	
+		fileSpecified = true;
+		instructionFile.open(program.get<std::string>("--file"));
+
+		if (!instructionFile.is_open()) {
+		
+			perror("Could not open file specified");
+			return EXIT_FAILURE;
+		
+		}
+	
+	}
+		
+
+	swicheDisk disk(program.get<std::string>("--disk").c_str());
 
 	std::string userin;
 	std::vector<const char*> args;
 
 	while (true) {
 	
-		disk.outputDirectoryPath();
 
-		if (!std::getline(std::cin, userin) || userin.empty())
-			continue;
+		if (fileSpecified) {
+
+			std::getline(instructionFile, userin, '\n');
+
+		}
+
+		else {
+
+			disk.outputDirectoryPath();
+			if (!std::getline(std::cin, userin) || userin.empty())
+				continue;
+
+		}
 
 		if (userin == "exit")
 			break;
@@ -95,6 +126,6 @@ int main(int argc, char** argv) {
 	
 	}
 
-	return 0;
+	return EXIT_SUCCESS;
 
 }
