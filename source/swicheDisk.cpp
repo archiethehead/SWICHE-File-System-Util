@@ -5,6 +5,7 @@
 swicheDisk::swicheDisk(const char* diskImageName) {
 
 	bool initialised = swicheDisk::fileExists(diskImageName);
+	dirBuffer = new directory;
 	setvbuf(stdout, NULL, _IONBF, 0);
 
 	if (!initialised) {
@@ -153,9 +154,9 @@ bool swicheDisk::mkdir(const char* directoryName) {
 
 	directoryEntry newEntry = directoryEntry(directoryName, LBA, 1, directoryEntry::fileType::FOLDER);
 
-	currentDir->entries[currentDir->metadata.fileCount] = newEntry;
 	currentDir->metadata.fileCount++;
-		
+	currentDir->entries[currentDir->metadata.fileCount] = newEntry;
+
 	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
 	fwrite(currentDir, sizeof(*currentDir), 1, fileHandle);
 
@@ -367,41 +368,56 @@ void swicheDisk::setError(const char* newError) {
 
 }
 
+void swicheDisk::extendDirectory(directory* dir) {
+
+	uint32_t LBA = findFreeSector();
+	directory dirBuffer = *dir;
+	dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
+	dirBuffer.footer = dirBuffer.header;
+	memset(dirBuffer.entries, 0, sizeof(directory::entries));
+	
+	fileTag fileSystemHeader;
+
+	fseek(fileHandle, LBA * 512, SEEK_SET);
+	fread(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
+	fseek(fileHandle, LBA * 512, SEEK_SET);
+	fwrite(&dirBuffer, sizeof(dirBuffer), 1, fileHandle);
+
+	if (fileSystemHeader.getSize() > 1) {
+
+		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
+		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
+		long offsetToFooter = (long)(fileSystemHeader.getSize() * 512) - sizeof(fileTag);
+
+		fseek(fileHandle, offsetToFooter, SEEK_CUR);
+		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+
+	}
+
+	dirBuffer = *dir;
+	dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
+	dirBuffer.footer = dirBuffer.header;
+
+	while (dirBuffer.metadata.nextDirLBA != 0) {
+	
+		fseek(fileHandle, dirBuffer.metadata.nextDirLBA * 512, SEEK_SET);
+		fread(&dirBuffer, sizeof(directory), 1, fileHandle);
+		dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
+		dirBuffer.footer = dirBuffer.header;
+		fseek(fileHandle, dirBuffer.metadata.currentDirLBA * 512, SEEK_SET);
+		fwrite(&dirBuffer, sizeof(directory), 1, fileHandle);
+
+	}
+
+}
+
 const char* swicheDisk::getSysError(int errorNum) {
 	
 	static char errorBuff[30] = {};
 	strerror_s(errorBuff, sizeof(errorBuff), errorNum);
 	return errorBuff;
-
-}
-
-bool swicheDisk::fileExists(const char* fileName) {
-	
-	FILE* temp;
-	fopen_s(&temp, fileName, "r");
-
-	if (temp == nullptr) {
-		setError(getSysError(errno));
-		return false;
-	}
-
-	fclose(temp);
-	return true;
-
-}
-
-size_t swicheDisk::getFileSize(const char* fileName) {
-	
-	FILE* temp;
-	fopen_s(&temp, fileName, "rb");
-
-	if (temp == nullptr)
-		return 0;
-
-	fseek(temp, 0, SEEK_END);
-	size_t size = ftell(temp);
-	fclose(temp);
-	return size;
 
 }
 

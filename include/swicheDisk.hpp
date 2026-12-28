@@ -33,12 +33,12 @@ private:
 	std::string directoryPath = "$";
 	FILE* fileHandle = nullptr;
 	directory* currentDir = nullptr;
+	directory* dirBuffer = nullptr;
 
 	void updateDirectoryPath();
+	void extendDirectory(directory* dir);
 	void setError(const char* newError);
 	const char* getSysError(int errorNum);
-	bool fileExists(const char* fileName);
-	size_t getFileSize(const char* fileName);
 	uint32_t findFreeSector();
 
 };

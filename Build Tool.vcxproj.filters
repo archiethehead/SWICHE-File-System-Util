@@ -27,12 +27,24 @@
     <ClCompile Include="source\sysStructure.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\diskDriver.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\virtualDisk.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\swicheDisk.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\sysStructure.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\diskDriver.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\virtualDisk.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -147,13 +147,17 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="source\diskDriver.cpp" />
     <ClCompile Include="source\sysStructure.cpp" />
     <ClCompile Include="source\swicheDisk.cpp" />
     <ClCompile Include="source\Build.c">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="source\main.cpp" />
+    <ClCompile Include="source\virtualDisk.cpp" />
+    <ClInclude Include="include\diskDriver.hpp" />
     <ClInclude Include="include\sysStructure.hpp" />
+    <ClInclude Include="include\virtualDisk.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\swicheDisk.hpp" />
