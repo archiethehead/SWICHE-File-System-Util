@@ -1,6 +1,5 @@
 #include "diskDriver.hpp"
 #include "virtualDisk.hpp"
-#include <stdexcept>
 
 diskDriver* diskDriver::createDiskDriver(diskDriverType type, const char* diskName) {
 
@@ -11,14 +10,32 @@ diskDriver* diskDriver::createDiskDriver(diskDriverType type, const char* diskNa
 		case (diskDriverType::virtualDisk):
 			return new virtualDisk(diskName);
 
+		default:
+			return nullptr;
+
 		}
 
 	}
 
-	catch(const std::runtime_error& error) {
+	catch(const initFailed&) {
 
 		return nullptr;
 	
 	}
+
+}
+
+bool diskDriver::evaluateLBA(uint32_t LBA, privilege type) {
+	
+	if (LBA + 1 > getDiskSize())
+		return false;
+
+	if (type != privilege::system && LBA == 0) {
+
+		return false;
+
+	}
+
+	return true;
 
 }

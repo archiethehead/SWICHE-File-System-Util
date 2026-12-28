@@ -25,4 +25,18 @@ public:
 	virtual void swrite(uint32_t LBA, size_t writeSize, void* data) = 0;
 	virtual size_t getDiskSize() = 0;
 
+protected:
+
+	uint8_t sectorBuffer[512] = {};
+
+	enum privilege {
+
+		system,
+		user
+
+	};
+
+	static bool evaluateLBA(uint32_t LBA, privilege type);
+	struct initFailed {};
+
 };

@@ -4,11 +4,10 @@
 
 swicheDisk::swicheDisk(const char* diskImageName) {
 
-	bool initialised = swicheDisk::fileExists(diskImageName);
 	dirBuffer = new directory;
 	setvbuf(stdout, NULL, _IONBF, 0);
 
-	if (!initialised) {
+	if (false) {
 	
 		fopen_s(&fileHandle, diskImageName, "wb+");
 
@@ -185,7 +184,7 @@ bool swicheDisk::addFile(const char* fileName) {
 		return false;
 	}
 
-	size_t fileSize = getFileSize(fileName);
+	size_t fileSize = 1;
 	uint8_t* fileBuffer = (uint8_t*)malloc(fileSize);
 
 	if (fileBuffer == nullptr) {
@@ -305,26 +304,7 @@ bool swicheDisk::addFile(const char* fileName) {
 
 bool swicheDisk::addMBR(const char* MBRPath) {
 	
-	if (fileExists(MBRPath))
-		if (getFileSize(MBRPath) > MBRSize) {
-			setError("MBR file specified is larger than 512 bytes");
-			return false;
-		}
 
-	FILE* temp;
-	fopen_s(&temp, MBRPath, "rb");
-
-	if (temp == nullptr) {
-		setError(getSysError(errno));
-		return false;
-	}
-
-	uint8_t MBRBuffer[MBRSize];
-	fread_s(MBRBuffer, MBRSize, MBRSize, 1, temp);
-	fclose(temp);
-
-	fseek(fileHandle, 0, SEEK_SET);
-	fwrite(MBRBuffer, MBRSize, 1, fileHandle);
 
 	return true;
 
