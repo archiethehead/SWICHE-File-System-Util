@@ -19,7 +19,4 @@ private:
 
 	FILE* fileptr;
 
-	bool fileExists(const char* fileName);
-	size_t getFileSize(const char* fileName);
-
 };

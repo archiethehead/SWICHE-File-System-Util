@@ -4,69 +4,28 @@
 
 swicheDisk::swicheDisk(const char* diskImageName) {
 
-	dirBuffer = new directory;
-	setvbuf(stdout, NULL, _IONBF, 0);
-
-	if (false) {
+	bool fileExists = diskDriver::fileExists(diskImageName);
+	driver = diskDriver::createDiskDriver(diskImageName, diskDriver::diskDriverType::virtualDisk);
 	
-		fopen_s(&fileHandle, diskImageName, "wb+");
+	if (driver == nullptr)
+		throw initFailed{};
 
-		if (fileHandle == nullptr)
-			exit(EXIT_FAILURE);
-
-		uint8_t* mbrTemp = (uint8_t*)malloc(MBRSize);
-
-		if (mbrTemp == nullptr)
-			exit(EXIT_FAILURE);
-
-		memset(mbrTemp, 0xff, MBRSize);
-		fseek(fileHandle, 0, SEEK_SET);
-		fwrite(mbrTemp, 1, 512, fileHandle);
-
-		free(mbrTemp);
-
-		directory* rootDirectory = new directory(0, 1, (char*)"$");
-
-		fwrite(rootDirectory, sizeof(directory), 1, fileHandle);
-
-		fileTag filesystemHeader;
-		filesystemHeader.setSizeAndFlags(defaultFreeSpace / 512, fileTag::fileFlag::FREE);
-
-		uint8_t* freeSpace = (uint8_t*)malloc(defaultFreeSpace - sizeof(filesystemHeader));
-
-		if (freeSpace == nullptr)
-			exit(EXIT_FAILURE);
-
-		memset(freeSpace, 0xcc, defaultFreeSpace - sizeof(filesystemHeader));
+	if (!fileExists) {
 	
-		fwrite(&filesystemHeader, sizeof(filesystemHeader), 1, fileHandle);
-		fwrite(freeSpace, defaultFreeSpace - sizeof(filesystemHeader), 1, fileHandle);
-		fwrite(&filesystemHeader, sizeof(filesystemHeader), 1, fileHandle);
+		currentDir = new directory(0, 1, "$");
+		driver->swrite(1, sizeof(directory), currentDir);
 
-		free(freeSpace);
-		fclose(fileHandle);
-
-		delete rootDirectory;
+		fileTag fileSystemHeader((driver->getDiskSize() / 512) - 2, fileTag::fileFlag::FREE);
+		driver->swrite(2, sizeof(fileTag), &fileSystemHeader);
+		driver->swrite((driver->getDiskSize() / 512) - 1, sizeof(fileTag), &fileSystemHeader);
 
 	}
 
-	fopen_s(&fileHandle, diskImageName, "rb+");
-
-	currentDir = new directory(0, 1, (char*)"$");
-
-	if (fileHandle == nullptr)
-		exit(EXIT_FAILURE);
-
-	fseek(fileHandle, MBRSize, SEEK_SET);
-	fread_s(currentDir, sizeof(*currentDir), sizeof(directory), 1, fileHandle);
-
-	updateDirectoryPath();
-
-}
-
-swicheDisk::~swicheDisk() {
-
-	fclose(fileHandle);
+	else {
+	
+		currentDir = (directory*)driver->sread(1,512);
+	
+	}
 
 }
 
@@ -102,8 +61,13 @@ bool swicheDisk::cd(const char* directoryName) {
 
 		if (!strncmp(entry->fileName, directoryName, 8)) {
 
-			fseek(fileHandle, entry->diskSector * 512, SEEK_SET);
-			fread(currentDir, sizeof(*currentDir), 1, fileHandle);
+			directory* newDir = (directory*)driver->sread(entry->diskSector, sizeof(directory));
+			
+			if (newDir == nullptr)
+				return false;
+
+			free(currentDir);
+			currentDir = newDir;
 			updateDirectoryPath();
 			return true;
 
@@ -131,23 +95,18 @@ bool swicheDisk::mkdir(const char* directoryName) {
 
 	uint32_t LBA = findFreeSector();
 	directory newDir = directory(currentDir->metadata.currentDirLBA, LBA, directoryName);
-	fileTag fileSystemHeader;
 
-	fseek(fileHandle, LBA * 512, SEEK_SET);
-	fread(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+	fileTag* fileSystemHeader = (fileTag*)driver->sread(LBA, sizeof(fileTag));
+	driver->swrite(LBA, sizeof(directory), &newDir);
 
-	fseek(fileHandle, LBA * 512, SEEK_SET);
-	fwrite(&newDir, sizeof(newDir), 1, fileHandle);
+	if (fileSystemHeader->getSize() > 1) {
 
-	if (fileSystemHeader.getSize() > 1) {
+		fileSystemHeader->setSizeAndFlags(fileSystemHeader->getSize() - 1, fileSystemHeader->getFlag());
+		driver->swrite(LBA + 1, sizeof(fileTag), fileSystemHeader);
 
-		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
-		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+		long offsetToFooter = (long)(fileSystemHeader->getSize() * 512) - sizeof(fileTag);
 
-		long offsetToFooter = (long)(fileSystemHeader.getSize() * 512) - sizeof(fileTag);
-
-		fseek(fileHandle, offsetToFooter, SEEK_CUR);
-		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
+		driver->swrite((offsetToFooter / 512), sizeof());
 
 	}
 
@@ -403,7 +362,7 @@ const char* swicheDisk::getSysError(int errorNum) {
 
 uint32_t swicheDisk::findFreeSector() {
 
-	long currentPos = MBRSize;
+	long currentPos = 512;
 	fseek(fileHandle, currentPos, SEEK_SET);
 	fileTag fileSystemSpace;
 	fread_s(&fileSystemSpace, sizeof(fileSystemSpace), sizeof(fileSystemSpace), 1, fileHandle);

@@ -20,6 +20,8 @@ virtualDisk::virtualDisk(const char* fileName) {
 		
 		}
 
+		memset(diskSpace, 0, diskSize);
+
 		fwrite(diskSpace, diskSize, 1, fileptr);
 		fclose(fileptr);
 
@@ -71,36 +73,5 @@ void virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data) {
 size_t virtualDisk::getDiskSize() {
 	
 	return diskSize;
-
-}
-
-
-bool virtualDisk::fileExists(const char* fileName) {
-
-	FILE* temp;
-	fopen_s(&temp, fileName, "r");
-
-	if (temp == nullptr) {
-
-		return false;
-	}
-
-	fclose(temp);
-	return true;
-
-}
-
-size_t virtualDisk::getFileSize(const char* fileName) {
-
-	FILE* temp;
-	fopen_s(&temp, fileName, "rb");
-
-	if (temp == nullptr)
-		return 0;
-
-	fseek(temp, 0, SEEK_END);
-	size_t size = ftell(temp);
-	fclose(temp);
-	return size;
 
 }

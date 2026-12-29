@@ -26,14 +26,17 @@ struct directoryEntry {
 
 struct fileTag {
 
-	uint32_t sizeAndFlags;
-
-	enum fileFlag : uint32_t {
+	enum fileFlag {
 
 		FREE = 0,
 		TAKEN = 1
 
 	};
+
+	fileTag() = default;
+	fileTag(size_t size, fileFlag tag);
+
+	uint32_t sizeAndFlags;
 
 	void setSizeAndFlags(size_t size, fileFlag tag);
 	uint32_t getSize();

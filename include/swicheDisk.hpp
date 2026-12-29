@@ -3,11 +3,14 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include "virtualDisk.hpp"
 #include "sysStructure.hpp"
 
 class swicheDisk {
 
 public:
+
+	struct initFailed {};
 
 	swicheDisk(const char* diskImageName);
 	~swicheDisk();
@@ -24,16 +27,14 @@ public:
 
 private:
 
-	static constexpr size_t defaultFreeSpace = 1<<20;
-	static constexpr size_t MBRSize = 512;
-	
+	diskDriver* driver = nullptr;
+	directory* currentDir = nullptr;
+	directory* dirBuffer = nullptr;
+
 	const char* const blankError = "";
 
 	const char* error = blankError;
-	std::string directoryPath = "$";
-	FILE* fileHandle = nullptr;
-	directory* currentDir = nullptr;
-	directory* dirBuffer = nullptr;
+	std::string directoryPath = "$/";
 
 	void updateDirectoryPath();
 	void extendDirectory(directory* dir);
