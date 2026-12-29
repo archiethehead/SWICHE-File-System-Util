@@ -22,8 +22,11 @@ virtualDisk::virtualDisk(const char* fileName) {
 
 		memset(diskSpace, 0, diskSize);
 
-		fwrite(diskSpace, diskSize, 1, fileptr);
-		fclose(fileptr);
+		if (fwrite(diskSpace, diskSize, 1, fileptr) != diskSize)
+			throw initFailed{};
+
+		if (fclose(fileptr) == EOF)
+			throw initFailed{};
 
 	}
 
@@ -42,36 +45,74 @@ void* virtualDisk::sread(uint32_t LBA, size_t readSize) {
 	if (!evaluateLBA(LBA, privilege::system))
 		return nullptr;
 
-	fseek(fileptr, LBA * 512, SEEK_SET);
-	fread(sectorBuffer, 1, 512, fileptr);
+	if (!readSector(LBA))
+		return nullptr;
+
 	uint8_t* userBuffer = (uint8_t*)malloc(readSize);
-	memcpy_s(userBuffer, readSize, sectorBuffer, 512);
-	memset(sectorBuffer, 0x00, 512);
+
+	if (userBuffer == nullptr)
+		return nullptr;
+
+	if(memcpy_s(userBuffer, readSize, sectorBuffer, 512) != 0)
+		return nullptr;
+
 	return (void*)userBuffer;
 
 }
 
-void virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data) {
+void* virtualDisk::sread(uint32_t LBA, size_t readSize, void* userBuffer) {
+
+	if (!evaluateLBA(LBA, privilege::system))
+		return nullptr;
+
+	if (!readSector(LBA))
+		return nullptr;
+
+	if(memcpy_s(userBuffer, readSize, sectorBuffer, 512) != 0)
+		return nullptr;
+
+	return userBuffer;
+
+}
+
+bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data) {
 
 	if (!evaluateLBA(LBA, privilege::user))
-		return;
+		return false;
 
 	if (writeSize < 512) {
-	
-		fseek(fileptr, LBA * 512, SEEK_SET);
-		fread(sectorBuffer, 1, 512, fileptr);
-		memcpy_s(sectorBuffer, 512, data, writeSize);
+
+		if(!readSector(LBA))
+			return false;
+
+		if (memcpy_s(sectorBuffer, 512, data, writeSize) != 0)
+			return false;
+		
 		data = sectorBuffer;
 
 	}
 
-	fseek(fileptr, LBA * 512, SEEK_SET);
-	fwrite(data, 1, 512, fileptr);
+	if(!writeSector(LBA, data))
+		return false;
+
+	return true;
 
 }
 
 size_t virtualDisk::getDiskSize() {
 	
 	return diskSize;
+
+}
+
+bool virtualDisk::readSector(uint32_t LBA) {
+	
+	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fread(sectorBuffer, 512, 1, fileptr) != 1;
+
+}
+
+bool virtualDisk::writeSector(uint32_t LBA, void* buffer) {
+
+	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fwrite(sectorBuffer, 512, 1, fileptr) == 1;
 
 }

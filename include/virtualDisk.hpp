@@ -10,8 +10,13 @@ public:
 	virtualDisk(const char* fileName);
 
 	virtual void* sread(uint32_t LBA, size_t readSize) override;
-	virtual void swrite(uint32_t LBA, size_t writeSize, void* data) override;
+	virtual void* sread(uint32_t LBA, size_t readSize, void* userBuffer) override;
+	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data) override;
 	virtual size_t getDiskSize() override;
+
+protected:
+	virtual bool readSector(uint32_t LBA) override;
+	virtual bool writeSector(uint32_t LBA, void* buffer) override;
 
 private:
 
