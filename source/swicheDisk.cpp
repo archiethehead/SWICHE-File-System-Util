@@ -17,13 +17,13 @@ swicheDisk::swicheDisk(const char* diskImageName) {
 
 		fileTag fileSystemHeader((driver->getDiskSize() / 512) - 2, fileTag::fileFlag::FREE);
 		driver->swrite(2, sizeof(fileTag), &fileSystemHeader);
-		driver->swrite((driver->getDiskSize() / 512) - 1, sizeof(fileTag), &fileSystemHeader);
+		driver->swrite((driver->getDiskSize() / 512) - 1, sizeof(fileTag), &fileSystemHeader, diskDriver::position::append);
 
 	}
 
 	else {
 	
-		currentDir = (directory*)driver->sread(1,512);
+		currentDir = (directory*)driver->sread(1, 512);
 	
 	}
 

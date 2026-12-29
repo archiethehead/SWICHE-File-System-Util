@@ -25,12 +25,9 @@ diskDriver* diskDriver::createDiskDriver(const char* diskName, diskDriverType ty
 
 }
 
-bool diskDriver::evaluateLBA(uint32_t LBA, privilege type) {
+bool diskDriver::evaluateLBA(uint32_t LBA) {
 
 	if (LBA + 1 > getDiskSize() || LBA > maxLBA)
-		return false;
-
-	if (type != privilege::system && LBA == 0)
 		return false;
 
 	return true;

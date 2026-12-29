@@ -42,7 +42,7 @@ virtualDisk::virtualDisk(const char* fileName) {
 
 void* virtualDisk::sread(uint32_t LBA, size_t readSize) {
 	
-	if (!evaluateLBA(LBA, privilege::system))
+	if (!evaluateLBA(LBA))
 		return nullptr;
 
 	if (!readSector(LBA))
@@ -62,7 +62,7 @@ void* virtualDisk::sread(uint32_t LBA, size_t readSize) {
 
 void* virtualDisk::sread(uint32_t LBA, size_t readSize, void* userBuffer) {
 
-	if (!evaluateLBA(LBA, privilege::system))
+	if (!evaluateLBA(LBA))
 		return nullptr;
 
 	if (!readSector(LBA))
@@ -75,9 +75,9 @@ void* virtualDisk::sread(uint32_t LBA, size_t readSize, void* userBuffer) {
 
 }
 
-bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data) {
+bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend) {
 
-	if (!evaluateLBA(LBA, privilege::user))
+	if (!evaluateLBA(LBA))
 		return false;
 
 	if (writeSize < 512) {
@@ -85,8 +85,19 @@ bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data) {
 		if(!readSector(LBA))
 			return false;
 
-		if (memcpy_s(sectorBuffer, 512, data, writeSize) != 0)
-			return false;
+		if (pos == position::prepend) {
+
+			if (memcpy_s(sectorBuffer, 512, data, writeSize) != 0)
+				return false;
+
+		}
+
+		else {
+		
+			if (memcpy_s((sectorBuffer + (512 - writeSize)), 512, data, writeSize) != 0)
+				return false;
+
+		}
 		
 		data = sectorBuffer;
 

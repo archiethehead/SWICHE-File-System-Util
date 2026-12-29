@@ -30,7 +30,7 @@ public:
 
 	virtual void* sread(uint32_t LBA, size_t readSize) = 0;
 	virtual void* sread(uint32_t LBA, size_t readSize, void* userBuffer) = 0;
-	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data) = 0;
+	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend) = 0;
 	virtual size_t getDiskSize() = 0;
 
 	static size_t getFileSize(const char* fileName);
@@ -42,17 +42,10 @@ protected:
 
 	uint8_t sectorBuffer[512] = {};
 
-	enum privilege {
-
-		system,
-		user
-
-	};
-
 	virtual bool readSector(uint32_t LBA) = 0;
 	virtual bool writeSector(uint32_t LBA, void* buffer) = 0;
 
-	bool evaluateLBA(uint32_t LBA, privilege type);
+	bool evaluateLBA(uint32_t LBA);
 
 private:
 	static constexpr size_t maxLBA = 8388607;	// The largest uint32_t before '* 512'
