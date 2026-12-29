@@ -39,6 +39,7 @@ struct fileTag {
 	uint32_t sizeAndFlags;
 
 	void setSizeAndFlags(size_t size, fileFlag tag);
+	uint32_t getFooterLBA(uint32_t LBA);
 	uint32_t getSize();
 	fileFlag getFlag();
 

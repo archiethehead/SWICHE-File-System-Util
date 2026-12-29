@@ -26,6 +26,13 @@ void fileTag::setSizeAndFlags(size_t size, fileFlag tag) {
 
 }
 
+uint32_t fileTag::getFooterLBA(uint32_t LBA) {
+	
+	uint32_t size = getSize();
+	return LBA + (size - 1);
+
+}
+
 uint32_t fileTag::getSize() {
 
 	return sizeAndFlags & ~(1 << 31);

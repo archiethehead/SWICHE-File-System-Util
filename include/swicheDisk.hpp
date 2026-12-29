@@ -13,7 +13,7 @@ public:
 	struct initFailed {};
 
 	swicheDisk(const char* diskImageName);
-	~swicheDisk();
+	~swicheDisk() = default;
 
 	void outputDirectoryPath();
 

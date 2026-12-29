@@ -11,7 +11,7 @@ public:
 
 	virtual void* sread(uint32_t LBA, size_t readSize) override;
 	virtual void* sread(uint32_t LBA, size_t readSize, void* userBuffer) override;
-	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend) override;
+	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data, position pos) override;
 	virtual size_t getDiskSize() override;
 
 protected:

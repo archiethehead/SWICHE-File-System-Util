@@ -22,7 +22,7 @@ virtualDisk::virtualDisk(const char* fileName) {
 
 		memset(diskSpace, 0, diskSize);
 
-		if (fwrite(diskSpace, diskSize, 1, fileptr) != diskSize)
+		if (fwrite(diskSpace, diskSize, 1, fileptr) != 1)
 			throw initFailed{};
 
 		if (fclose(fileptr) == EOF)
@@ -68,14 +68,14 @@ void* virtualDisk::sread(uint32_t LBA, size_t readSize, void* userBuffer) {
 	if (!readSector(LBA))
 		return nullptr;
 
-	if(memcpy_s(userBuffer, readSize, sectorBuffer, 512) != 0)
+	if(memcpy_s(userBuffer, readSize, sectorBuffer, readSize) != 0)
 		return nullptr;
 
 	return userBuffer;
 
 }
 
-bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend) {
+bool virtualDisk::swrite(uint32_t LBA, size_t writeSize, void* data, position pos) {
 
 	if (!evaluateLBA(LBA))
 		return false;
@@ -118,12 +118,12 @@ size_t virtualDisk::getDiskSize() {
 
 bool virtualDisk::readSector(uint32_t LBA) {
 	
-	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fread(sectorBuffer, 512, 1, fileptr) != 1;
+	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fread(sectorBuffer, 512, 1, fileptr) == 1;
 
 }
 
 bool virtualDisk::writeSector(uint32_t LBA, void* buffer) {
 
-	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fwrite(sectorBuffer, 512, 1, fileptr) == 1;
+	return fseek(fileptr, LBA * 512, SEEK_SET) == 0 && fwrite(buffer, 512, 1, fileptr) == 1;
 
 }

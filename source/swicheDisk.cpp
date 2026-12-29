@@ -17,7 +17,7 @@ swicheDisk::swicheDisk(const char* diskImageName) {
 
 		fileTag fileSystemHeader((driver->getDiskSize() / 512) - 2, fileTag::fileFlag::FREE);
 		driver->swrite(2, sizeof(fileTag), &fileSystemHeader);
-		driver->swrite((driver->getDiskSize() / 512) - 1, sizeof(fileTag), &fileSystemHeader, diskDriver::position::append);
+		driver->swrite(fileSystemHeader.getFooterLBA(2), sizeof(fileTag), &fileSystemHeader, diskDriver::position::append);
 
 	}
 
@@ -26,6 +26,8 @@ swicheDisk::swicheDisk(const char* diskImageName) {
 		currentDir = (directory*)driver->sread(1, 512);
 	
 	}
+
+	dirBuffer = (directory*)malloc(1 * sizeof(directory));
 
 }
 
@@ -61,13 +63,13 @@ bool swicheDisk::cd(const char* directoryName) {
 
 		if (!strncmp(entry->fileName, directoryName, 8)) {
 
-			directory* newDir = (directory*)driver->sread(entry->diskSector, sizeof(directory));
+			currentDir = (directory*)driver->sread(entry->diskSector, sizeof(directory), currentDir);
 			
-			if (newDir == nullptr)
+			if (currentDir == nullptr) {
+				setError(getSysError(errno));
 				return false;
+			}
 
-			free(currentDir);
-			currentDir = newDir;
 			updateDirectoryPath();
 			return true;
 
@@ -87,8 +89,10 @@ bool swicheDisk::mkdir(const char* directoryName) {
 		directoryEntry* entry = &(currentDir->entries[i]);
 
 		if (!strncmp(entry->fileName, directoryName, 8)) {
+
 			setError("A directory of that name already exists.");
 			return false;
+		
 		}
 	
 	}
@@ -96,27 +100,23 @@ bool swicheDisk::mkdir(const char* directoryName) {
 	uint32_t LBA = findFreeSector();
 	directory newDir = directory(currentDir->metadata.currentDirLBA, LBA, directoryName);
 
-	fileTag* fileSystemHeader = (fileTag*)driver->sread(LBA, sizeof(fileTag));
+	fileTag fileSystemHeader = *(fileTag*)driver->sread(LBA, sizeof(fileTag), &fileSystemHeader);
 	driver->swrite(LBA, sizeof(directory), &newDir);
 
-	if (fileSystemHeader->getSize() > 1) {
+	if (fileSystemHeader.getSize() > 1) {
 
-		fileSystemHeader->setSizeAndFlags(fileSystemHeader->getSize() - 1, fileSystemHeader->getFlag());
-		driver->swrite(LBA + 1, sizeof(fileTag), fileSystemHeader);
-
-		long offsetToFooter = (long)(fileSystemHeader->getSize() * 512) - sizeof(fileTag);
-
-		driver->swrite((offsetToFooter / 512), sizeof());
+		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
+		driver->swrite(LBA + 1, sizeof(fileTag), &fileSystemHeader);
+		driver->swrite(fileSystemHeader.getFooterLBA(LBA), sizeof(fileTag), &fileSystemHeader, diskDriver::position::append);
 
 	}
 
 	directoryEntry newEntry = directoryEntry(directoryName, LBA, 1, directoryEntry::fileType::FOLDER);
 
-	currentDir->metadata.fileCount++;
 	currentDir->entries[currentDir->metadata.fileCount] = newEntry;
+	currentDir->metadata.fileCount++;
 
-	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
-	fwrite(currentDir, sizeof(*currentDir), 1, fileHandle);
+	driver->swrite(currentDir->metadata.currentDirLBA, sizeof(directory), currentDir);
 
 	return true;
 
@@ -143,7 +143,7 @@ bool swicheDisk::addFile(const char* fileName) {
 		return false;
 	}
 
-	size_t fileSize = 1;
+	size_t fileSize = diskDriver::getFileSize(fileName);
 	uint8_t* fileBuffer = (uint8_t*)malloc(fileSize);
 
 	if (fileBuffer == nullptr) {
@@ -215,22 +215,16 @@ bool swicheDisk::addFile(const char* fileName) {
 		fileLBAs[i] = LBA;
 		fileTag sectorData;
 
-		fseek(fileHandle, LBA * 512, SEEK_SET);
-		fread(&sectorData, sizeof(fileTag), 1, fileHandle);
+		driver->sread(LBA, sizeof(fileTag), &sectorData);
 		uint32_t sectorSize = sectorData.getSize();
 
-		fseek(fileHandle, LBA * 512, SEEK_SET);
-		fwrite(&fileChunks[i], sizeof(fileChunks[i]), 1, fileHandle);
+		driver->swrite(LBA, sizeof(fileChunk), &fileChunks[i]);
 
 		if (sectorSize > 1) {
 
 			sectorData.setSizeAndFlags(sectorSize - 1, sectorData.getFlag());
-			fwrite(&sectorData, sizeof(sectorData), 1, fileHandle);
-
-			long offsetToFooter = (long)(sectorData.getSize() * 512) - sizeof(fileTag);
-
-			fseek(fileHandle, offsetToFooter, SEEK_CUR);
-			fwrite(&sectorData, sizeof(sectorData), 1, fileHandle);
+			driver->swrite(LBA + 1, sizeof(sectorData), &sectorData);
+			driver->swrite(sectorData.getFooterLBA(LBA), sizeof(sectorData), &sectorData);
 		}
 
 		LBA = findFreeSector();
@@ -242,8 +236,7 @@ bool swicheDisk::addFile(const char* fileName) {
 	for (int i = 0; i < chunksRequired - 1; i++) {
 
 		fileChunks[i].footer.nextSectorLBA = fileLBAs[i + 1];
-		fseek(fileHandle, fileLBAs[i] * 512, SEEK_SET);
-		fwrite(&fileChunks[i], sizeof(fileChunks[i]), 1, fileHandle);
+		driver->swrite(fileLBAs[i], sizeof(fileChunk), &fileChunks[i]);
 
 	}
 
@@ -252,8 +245,7 @@ bool swicheDisk::addFile(const char* fileName) {
 	directoryEntry newFile(fileName, fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
 	currentDir->entries[currentDir->metadata.fileCount] = newFile;
 	currentDir->metadata.fileCount++;
-	fseek(fileHandle, currentDir->metadata.currentDirLBA * 512, SEEK_SET);
-	fwrite(currentDir, sizeof(directory), 1, fileHandle);
+	driver->swrite(currentDir->metadata.currentDirLBA, sizeof(directory), currentDir);
 
 	free(fileLBAs);
 	free(fileChunks);
@@ -263,7 +255,18 @@ bool swicheDisk::addFile(const char* fileName) {
 
 bool swicheDisk::addMBR(const char* MBRPath) {
 	
+	FILE* temp = nullptr;
+	uint8_t MBRBuffer[512];
 
+	fopen_s(&temp, MBRPath, "rb");
+	
+	if (temp == nullptr)
+		return false;
+	
+	if(fread(MBRBuffer, 512, 1, temp) != 1)
+		return false;
+	
+	driver->swrite(0, 512, MBRBuffer);
 
 	return true;
 
@@ -287,8 +290,8 @@ void swicheDisk::updateDirectoryPath() {
 
 	while (!tempDir.isRoot()) {
 
-		fseek(fileHandle, tempDir.metadata.parentDirLBA * 512, SEEK_SET);
-		fread(&tempDir, sizeof(tempDir), 1, fileHandle);
+		driver->sread(tempDir.metadata.parentDirLBA, sizeof(directory), &tempDir);
+
 		directories.push_back(tempDir.metadata.directoryName);
 
 	}
@@ -309,47 +312,6 @@ void swicheDisk::setError(const char* newError) {
 
 void swicheDisk::extendDirectory(directory* dir) {
 
-	uint32_t LBA = findFreeSector();
-	directory dirBuffer = *dir;
-	dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
-	dirBuffer.footer = dirBuffer.header;
-	memset(dirBuffer.entries, 0, sizeof(directory::entries));
-	
-	fileTag fileSystemHeader;
-
-	fseek(fileHandle, LBA * 512, SEEK_SET);
-	fread(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
-
-	fseek(fileHandle, LBA * 512, SEEK_SET);
-	fwrite(&dirBuffer, sizeof(dirBuffer), 1, fileHandle);
-
-	if (fileSystemHeader.getSize() > 1) {
-
-		fileSystemHeader.setSizeAndFlags(fileSystemHeader.getSize() - 1, fileSystemHeader.getFlag());
-		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
-
-		long offsetToFooter = (long)(fileSystemHeader.getSize() * 512) - sizeof(fileTag);
-
-		fseek(fileHandle, offsetToFooter, SEEK_CUR);
-		fwrite(&fileSystemHeader, sizeof(fileSystemHeader), 1, fileHandle);
-
-	}
-
-	dirBuffer = *dir;
-	dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
-	dirBuffer.footer = dirBuffer.header;
-
-	while (dirBuffer.metadata.nextDirLBA != 0) {
-	
-		fseek(fileHandle, dirBuffer.metadata.nextDirLBA * 512, SEEK_SET);
-		fread(&dirBuffer, sizeof(directory), 1, fileHandle);
-		dirBuffer.header.setSizeAndFlags(dirBuffer.header.getSize() + 1, dirBuffer.header.getFlag());
-		dirBuffer.footer = dirBuffer.header;
-		fseek(fileHandle, dirBuffer.metadata.currentDirLBA * 512, SEEK_SET);
-		fwrite(&dirBuffer, sizeof(directory), 1, fileHandle);
-
-	}
-
 }
 
 const char* swicheDisk::getSysError(int errorNum) {
@@ -362,21 +324,17 @@ const char* swicheDisk::getSysError(int errorNum) {
 
 uint32_t swicheDisk::findFreeSector() {
 
-	long currentPos = 512;
-	fseek(fileHandle, currentPos, SEEK_SET);
+	uint32_t LBA = 1;
 	fileTag fileSystemSpace;
-	fread_s(&fileSystemSpace, sizeof(fileSystemSpace), sizeof(fileSystemSpace), 1, fileHandle);
-	uint32_t size;
+	driver->sread(LBA, sizeof(fileTag), &fileSystemSpace);
 
 	while (fileSystemSpace.getFlag() == fileTag::fileFlag::TAKEN) {
 
-		size = fileSystemSpace.sizeAndFlags & ~(1 << 31);
-		currentPos += (size * 512);
-		fseek(fileHandle, currentPos, SEEK_SET);
-		fread_s(&fileSystemSpace, sizeof(fileSystemSpace), sizeof(fileSystemSpace), 1, fileHandle);
+		LBA += (fileSystemSpace.getSize());
+		driver->sread(LBA, sizeof(fileTag), &fileSystemSpace);
 
 	}
 
-	return ftell(fileHandle) / 512;
+	return LBA;
 
 }

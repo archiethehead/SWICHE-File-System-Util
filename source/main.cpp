@@ -64,14 +64,20 @@ int main(int argc, char** argv) {
 		}
 	
 	}
-		
+
+	swicheDisk disk(program.get<std::string>("--disk").c_str());
+
 	try {
-		swicheDisk disk(program.get<std::string>("--disk").c_str());
+
+		
 	}
 
+
 	catch(const swicheDisk::initFailed&) {
+
 		perror("Failed to initialise virtual disk");
 		return EXIT_FAILURE;
+	
 	}
 
 	std::string userin;
