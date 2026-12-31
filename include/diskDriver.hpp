@@ -28,9 +28,9 @@ public:
 
 	static diskDriver* createDiskDriver(const char* diskName, diskDriverType type);
 
-	virtual void* sread(uint32_t LBA, size_t readSize) = 0;
-	virtual void* sread(uint32_t LBA, size_t readSize, void* userBuffer) = 0;
-	virtual bool swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend) = 0;
+	void* sread(uint32_t LBA, size_t readSize);
+	void* sread(uint32_t LBA, size_t readSize, void* userBuffer);
+	bool swrite(uint32_t LBA, size_t writeSize, void* data, position pos = position::prepend);
 	virtual size_t getDiskSize() = 0;
 
 	static size_t getFileSize(const char* fileName);
