@@ -3,7 +3,7 @@
 
 directoryEntry::directoryEntry(const char* name, uint32_t LBA, uint32_t size, uint32_t type) {
 
-	strcpy_s(fileName, sizeof(fileName), name);
+	strncpy_s(fileName, sizeof(fileName), name, _TRUNCATE);
 	diskSector = LBA;
 	fileSizeAndFlags = type << 30;
 	fileSizeAndFlags |= size;

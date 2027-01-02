@@ -88,6 +88,9 @@ int main(int argc, char** argv) {
 
 		if (fileSpecified) {
 
+			if (instructionFile.eof())
+				break;
+
 			std::getline(instructionFile, userin, '\n');
 
 		}

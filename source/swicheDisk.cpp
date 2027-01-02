@@ -224,7 +224,8 @@ bool swicheDisk::addFile(const char* fileName) {
 
 			sectorData.setSizeAndFlags(sectorSize - 1, sectorData.getFlag());
 			driver->swrite(LBA + 1, sizeof(sectorData), &sectorData);
-			driver->swrite(sectorData.getFooterLBA(LBA), sizeof(sectorData), &sectorData);
+			driver->swrite(sectorData.getFooterLBA(LBA), sizeof(sectorData), &sectorData, diskDriver::position::append);
+
 		}
 
 		LBA = findFreeSector();
