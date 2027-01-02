@@ -243,7 +243,13 @@ bool swicheDisk::addFile(const char* fileName) {
 
 	// Add the new file to the current directory metadata
 
-	directoryEntry newFile(fileName, fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
+	std::string name = fileName;
+	size_t index = name.find_last_of("/\\");
+
+	if (index != std::string::npos)
+		name = name.substr(index + 1);
+
+	directoryEntry newFile(name.c_str(), fileLBAs[0], (uint32_t)fileSize, directoryEntry::fileType::FILE);
 	currentDir->entries[currentDir->metadata.fileCount] = newFile;
 	currentDir->metadata.fileCount++;
 	driver->swrite(currentDir->metadata.currentDirLBA, sizeof(directory), currentDir);
